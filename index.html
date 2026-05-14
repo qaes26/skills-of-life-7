@@ -1,0 +1,570 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أكاديمية الوقت - إعداد قيس جازي</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                        heading: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        timeDark: '#0f172a', // Slate 900 - Night sky
+                        timeBlue: '#1e293b', // Slate 800 
+                        timeGold: '#d97706', // Amber 600 - Precious time
+                        timeLight: '#f8fafc', // Slate 50
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f5f9;
+            color: #334155;
+            scroll-behavior: smooth;
+        }
+        
+        /* Time Theme Animations & Styles */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border-right: 4px solid #d97706;
+        }
+        
+        .gear-spin {
+            animation: spin 15s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Quiz Styles */
+        .option-btn {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            color: #334155;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover:not(:disabled) {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+            transform: scale(1.01);
+            cursor: pointer;
+        }
+        .option-btn.correct { 
+            background-color: #10b981 !important; /* Emerald 500 */
+            color: white !important; 
+            border-color: #059669 !important; 
+            box-shadow: 0 4px 14px 0 rgba(16, 185, 129, 0.39);
+        }
+        .option-btn.wrong { 
+            background-color: #ef4444 !important; /* Red 500 */
+            color: white !important; 
+            border-color: #dc2626 !important; 
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        
+        /* Feedback Overlay */
+        .feedback-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .feedback-overlay.show { opacity: 1; pointer-events: all; }
+        .feedback-overlay.success { background-color: rgba(16, 185, 129, 0.95); }
+        .feedback-overlay.error { background-color: rgba(239, 68, 68, 0.95); }
+        
+        .anim-pop {
+            font-size: 8rem;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform: scale(0);
+        }
+        .anim-text {
+            font-family: 'Cairo', sans-serif;
+            font-size: 3rem;
+            font-weight: 800;
+            margin-top: 1rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: fadeInUp 0.5s ease forwards 0.2s;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        @keyframes popIn { to { transform: scale(1); } }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+
+        /* Floating particles for success */
+        .floating-heart {
+            position: absolute; font-size: 3rem; animation: floatUp 2s ease-in forwards; opacity: 0;
+        }
+        @keyframes floatUp { 
+            0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; } 
+            100% { transform: translateY(-300px) scale(1.5) rotate(20deg); opacity: 0; } 
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-timeGold selection:text-white">
+
+    <!-- Overlays -->
+    <div id="overlay-success" class="feedback-overlay success">
+        <div class="anim-text">برافو 😍</div>
+    </div>
+    <div id="overlay-error" class="feedback-overlay error">
+        <div class="anim-pop">😡</div>
+        <div class="anim-text">إجابة خاطئة!</div>
+    </div>
+
+    <!-- Header Section -->
+    <header class="bg-timeDark relative overflow-hidden pt-16 pb-16">
+        <!-- Animated Background Elements -->
+        <div class="absolute opacity-10 -left-20 top-10 gear-spin text-white">
+            <i class="fas fa-cog fa-10x"></i>
+        </div>
+        <div class="absolute opacity-10 right-10 -bottom-10 text-white">
+            <i class="fas fa-hourglass-half fa-10x"></i>
+        </div>
+        
+        <div class="max-w-5xl mx-auto px-6 relative z-10 text-center">
+            <span class="inline-block py-1 px-4 bg-timeGold/20 border border-timeGold text-timeGold rounded-full text-sm font-bold mb-6 backdrop-blur-sm shadow-lg">
+                <i class="fas fa-book-open mr-2"></i> مساق المهارات الحياتية
+            </span>
+            <h1 class="text-4xl md:text-6xl font-heading font-black text-white mb-4 leading-tight">
+                الفصل السابع: <span class="text-transparent bg-clip-text bg-gradient-to-r from-timeGold to-yellow-300">إدارة الوقت</span>
+            </h1>
+            <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 font-sans leading-relaxed">
+                استثمر أثمن مواردك. شرح أكاديمي مفصل وعميق لأسس السيطرة على الوقت ومضاعفة الإنجاز.
+            </p>
+            
+            <div class="inline-block bg-white/10 backdrop-blur-md border border-white/20 p-5 rounded-2xl shadow-2xl relative overflow-hidden group">
+                <div class="absolute inset-0 bg-gradient-to-r from-timeGold/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <i class="fas fa-graduation-cap text-4xl text-timeGold mb-2"></i>
+                <p class="text-xs text-slate-300 uppercase tracking-widest font-bold mb-1">العمل مقدم</p>
+                <p class="font-heading font-black text-2xl text-white">من إعداد: قيس جازي</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-10">
+        
+        <!-- Welcome Briefing -->
+        <div class="bg-white border-l-4 border-timeGold p-6 rounded-xl flex flex-col md:flex-row items-center gap-6 shadow-md">
+            <div class="bg-amber-50 p-4 rounded-full text-timeGold shrink-0">
+                <i class="fas fa-stopwatch fa-2x"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark mb-2">مفتاح الإنجاز</h2>
+                <p class="text-slate-600 leading-relaxed">
+                    مرحباً بك. تم إعداد هذا الشرح المرجعي من المادة العلمية (ص 193-205). لقد قمنا بصياغة المفاهيم لتدرك أن الوقت ليس مجرد عقارب تدور، بل هو وعاء حياتك. دراستك لهذا الفصل بتركيز هي أول خطوة لامتلاك زمام المبادرة.
+                </p>
+            </div>
+        </div>
+
+        <!-- Section 1 -->
+        <section class="glass-card rounded-2xl p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div class="bg-slate-100 p-3 rounded-xl text-timeDark"><i class="fas fa-hourglass-start text-xl"></i></div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark">1. طبيعة المورد الزمني: مفهوم الوقت وإدارته (ص 193)</h2>
+            </div>
+            <div class="space-y-6">
+                <div>
+                    <h3 class="text-lg font-bold text-timeGold mb-2 flex items-center"><i class="fas fa-circle text-[8px] mx-2"></i> ما هو الوقت؟</h3>
+                    <p class="text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-lg">هو الإطار الزمني لعمر الإنسان (ماضي، حاضر، مستقبل). إدارياً، هو <strong>المورد الأثمن والأكثر ندرة</strong>، فلا يمكن تحقيق أي هدف بدونه، وهو معيار قياس الفعالية.</p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-timeGold mb-2 flex items-center"><i class="fas fa-circle text-[8px] mx-2"></i> ما هي إدارة الوقت؟</h3>
+                    <p class="text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-lg">ليست التحكم في الزمن ذاته! بل هي <strong>إدارة الذات</strong> وتوجيه السلوكيات. هي تطبيق العمليات الإدارية (تخطيط، تنظيم، رقابة) على الوقت المتاح لتحقيق الأهداف بكفاءة وفاعلية.</p>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-lg flex gap-4 items-start">
+                    <i class="fas fa-lightbulb text-timeGold text-xl mt-1"></i>
+                    <div>
+                        <p class="font-bold text-timeDark mb-1">الفرق الجوهري:</p>
+                        <p class="text-slate-700">الوقت مورد ثابت يملكه الجميع بالتساوي. بينما إدارة الوقت هي مهارة سلوكية تصنع الفارق بين الناجح والمقصر.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2 -->
+        <section class="glass-card rounded-2xl p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div class="bg-slate-100 p-3 rounded-xl text-timeDark"><i class="fas fa-infinity text-xl"></i></div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark">2. ارتباط الإنسان بالزمن (ص 194-196)</h2>
+            </div>
+            <p class="text-slate-600 mb-6 text-lg">الإنسان في جوهره مجموعة أيام. ترتكز علاقته بالوقت على ثلاثة أبعاد رئيسية:</p>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="border border-slate-200 p-5 rounded-xl hover:border-timeGold transition-colors bg-white">
+                    <i class="fas fa-trophy text-timeGold text-2xl mb-3"></i>
+                    <h4 class="font-bold text-timeDark mb-2">البعد الإنجازي</h4>
+                    <p class="text-slate-600 text-sm">قيمة الإنسان الحقيقية تقاس بحجم ونوعية ما ينجزه خلال وقته المتاح.</p>
+                </div>
+                <div class="border border-slate-200 p-5 rounded-xl hover:border-timeGold transition-colors bg-white">
+                    <i class="fas fa-brain text-timeGold text-2xl mb-3"></i>
+                    <h4 class="font-bold text-timeDark mb-2">البعد النفسي (الإدراك)</h4>
+                    <p class="text-slate-600 text-sm">يختلف إدراكنا للوقت حسب حالتنا. يمر ببطء وقت الألم والانتظار، ويمضي سريعاً وقت المتعة والعمل المندمج.</p>
+                </div>
+                <div class="border border-slate-200 p-5 rounded-xl hover:border-timeGold transition-colors bg-white">
+                    <i class="fas fa-balance-scale text-timeGold text-2xl mb-3"></i>
+                    <h4 class="font-bold text-timeDark mb-2">البعد الأخلاقي</h4>
+                    <p class="text-slate-600 text-sm">الوقت أمانة ومسؤولية كبرى، والإنسان محاسب على كيفية استغلاله واستثماره.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3 -->
+        <section class="glass-card rounded-2xl p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div class="bg-slate-100 p-3 rounded-xl text-timeDark"><i class="fas fa-eye text-xl"></i></div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark">3. تصورات علاقة الإنسان بالوقت (ص 196-197)</h2>
+            </div>
+            <p class="text-slate-600 mb-6">كيف ينظر الناس إلى أيامهم؟ يصنف الكتاب هذه التصورات إلى:</p>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div class="flex gap-4 p-4 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-red-500 mt-1"><i class="fas fa-running fa-lg"></i></div>
+                    <div>
+                        <h4 class="font-bold text-timeDark mb-1">1. كعدو أو مطارد</h4>
+                        <p class="text-sm text-slate-600">يعيش في قلق وسباق دائم مع الزمن (مثل الطالب الذي يدرس ليلة الامتحان فقط).</p>
+                    </div>
+                </div>
+                <div class="flex gap-4 p-4 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-orange-500 mt-1"><i class="fas fa-user-lock fa-lg"></i></div>
+                    <div>
+                        <h4 class="font-bold text-timeDark mb-1">2. كسيد متحكم</h4>
+                        <p class="text-sm text-slate-600">استسلام تام للظروف، كثرة في الأعذار، وشعور بأن لا سيطرة له على حياته.</p>
+                    </div>
+                </div>
+                <div class="flex gap-4 p-4 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-slate-400 mt-1"><i class="fas fa-question-circle fa-lg"></i></div>
+                    <div>
+                        <h4 class="font-bold text-timeDark mb-1">3. كلغز محير</h4>
+                        <p class="text-sm text-slate-600">تمر الأيام بلا إنجاز، ويتساءل دائماً "أين ذهب الوقت؟" لغياب التخطيط.</p>
+                    </div>
+                </div>
+                <div class="flex gap-4 p-4 rounded-lg bg-emerald-50 border border-emerald-200">
+                    <div class="text-emerald-600 mt-1"><i class="fas fa-handshake fa-lg"></i></div>
+                    <div>
+                        <h4 class="font-bold text-emerald-800 mb-1">4. كحليف ومورد (الرؤية الصحيحة)</h4>
+                        <p class="text-sm text-emerald-700">يتعامل معه كصديق ومورد يكفي للإنجاز إذا تم التخطيط له بذكاء وهدوء.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4 -->
+        <section class="glass-card rounded-2xl p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div class="bg-slate-100 p-3 rounded-xl text-timeDark"><i class="far fa-gem text-xl"></i></div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark">4. خصائص المورد الزمني (ص 197-198)</h2>
+            </div>
+            <p class="text-slate-600 mb-6">الوقت يتفرد بخصائص لا توجد في أي مورد مادي آخر:</p>
+            <div class="flex flex-wrap gap-3">
+                <span class="bg-timeDark text-white px-4 py-2 rounded-full text-sm font-bold shadow-sm"><i class="fas fa-ban mr-2 text-timeGold"></i> لا يمكن تخزينه</span>
+                <span class="bg-timeDark text-white px-4 py-2 rounded-full text-sm font-bold shadow-sm"><i class="fas fa-history mr-2 text-timeGold"></i> لا يمكن استرجاعه أو تعويضه</span>
+                <span class="bg-timeDark text-white px-4 py-2 rounded-full text-sm font-bold shadow-sm"><i class="fas fa-balance-scale-right mr-2 text-timeGold"></i> يُوزع بالعدل المطلق للجميع</span>
+                <span class="bg-timeDark text-white px-4 py-2 rounded-full text-sm font-bold shadow-sm"><i class="fas fa-tachometer-alt mr-2 text-timeGold"></i> سريع الانقضاء</span>
+                <span class="bg-timeDark text-white px-4 py-2 rounded-full text-sm font-bold shadow-sm"><i class="fas fa-money-bill-wave mr-2 text-timeGold"></i> لا يُباع ولا يُشترى</span>
+            </div>
+        </section>
+
+        <!-- Section 5 -->
+        <section class="glass-card rounded-2xl p-6 md:p-8 border-t-4 border-t-timeGold">
+            <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div class="bg-slate-100 p-3 rounded-xl text-timeDark"><i class="fas fa-chart-pie text-xl"></i></div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark">5. أنواع الوقت حسب (محمد أمين) (ص 200)</h2>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div class="p-5 rounded-xl border border-blue-100 bg-blue-50/50 hover:bg-blue-50 transition-colors">
+                    <h4 class="font-bold text-blue-800 mb-2"><i class="fas fa-lightbulb text-blue-500 ml-2"></i> 1. الوقت الإبداعي</h4>
+                    <p class="text-slate-600 text-sm">للتفكير العميق، التخطيط، الابتكار، ووضع الاستراتيجيات المستقبلية.</p>
+                </div>
+                <div class="p-5 rounded-xl border border-amber-100 bg-amber-50/50 hover:bg-amber-50 transition-colors">
+                    <h4 class="font-bold text-amber-800 mb-2"><i class="fas fa-tools text-amber-500 ml-2"></i> 2. الوقت التحضيري</h4>
+                    <p class="text-slate-600 text-sm">لجمع المعلومات وتجهيز بيئة العمل والأدوات قبل البدء الفعلي.</p>
+                </div>
+                <div class="p-5 rounded-xl border border-emerald-100 bg-emerald-50/50 hover:bg-emerald-50 transition-colors">
+                    <h4 class="font-bold text-emerald-800 mb-2"><i class="fas fa-cogs text-emerald-500 ml-2"></i> 3. الوقت الإنتاجي/التنفيذي</h4>
+                    <p class="text-slate-600 text-sm">وقت الإنجاز الفعلي للمهام والعمل المركز لتحقيق النتائج.</p>
+                </div>
+                <div class="p-5 rounded-xl border border-slate-200 bg-slate-100/50 hover:bg-slate-100 transition-colors">
+                    <h4 class="font-bold text-slate-800 mb-2"><i class="fas fa-envelope-open-text text-slate-500 ml-2"></i> 4. الوقت العام/الإداري</h4>
+                    <p class="text-slate-600 text-sm">للأعمال الروتينية (إيميلات، مكالمات، تسجيل) وهي مساعدة وليست إنتاجية مباشرة.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 6 -->
+        <section class="glass-card rounded-2xl p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div class="bg-red-50 p-3 rounded-xl text-red-500"><i class="fas fa-trash-alt text-xl"></i></div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark">6. ثقوب الوقت: مسببات المضيعات (ص 203)</h2>
+            </div>
+            <div class="grid md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-lg font-bold text-red-600 mb-4 flex items-center border-b border-red-100 pb-2">
+                        <i class="fas fa-user-times ml-2"></i> مسببات داخلية (ذاتية)
+                    </h3>
+                    <ul class="space-y-3 text-slate-700">
+                        <li class="flex items-start"><i class="fas fa-times-circle text-red-400 mt-1 ml-2 text-sm"></i> <strong>التسويف:</strong> تأجيل المهام الصعبة للهرب منها.</li>
+                        <li class="flex items-start"><i class="fas fa-times-circle text-red-400 mt-1 ml-2 text-sm"></i> <strong>العمل بلا أهداف:</strong> التخبط والعشوائية.</li>
+                        <li class="flex items-start"><i class="fas fa-times-circle text-red-400 mt-1 ml-2 text-sm"></i> <strong>عدم القدرة على قول "لا":</strong> المجاملات المهلكة للوقت.</li>
+                        <li class="flex items-start"><i class="fas fa-times-circle text-red-400 mt-1 ml-2 text-sm"></i> <strong>الفوضى:</strong> إضاعة الوقت في البحث عن الأشياء.</li>
+                        <li class="flex items-start"><i class="fas fa-times-circle text-red-400 mt-1 ml-2 text-sm"></i> <strong>المثالية الزائدة:</strong> هدر الوقت بحثاً عن كمال غير واقعي.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-orange-600 mb-4 flex items-center border-b border-orange-100 pb-2">
+                        <i class="fas fa-satellite-dish ml-2"></i> مسببات خارجية (بيئية)
+                    </h3>
+                    <ul class="space-y-3 text-slate-700">
+                        <li class="flex items-start"><i class="fas fa-exclamation-circle text-orange-400 mt-1 ml-2 text-sm"></i> <strong>المقاطعات المفاجئة:</strong> زيارات غير مجدولة.</li>
+                        <li class="flex items-start"><i class="fas fa-exclamation-circle text-orange-400 mt-1 ml-2 text-sm"></i> <strong>المكالمات والإشعارات:</strong> مشتتات الانتباه التكنولوجية.</li>
+                        <li class="flex items-start"><i class="fas fa-exclamation-circle text-orange-400 mt-1 ml-2 text-sm"></i> <strong>البيئة المزعجة:</strong> ضوضاء أو فوضى في المكان.</li>
+                        <li class="flex items-start"><i class="fas fa-exclamation-circle text-orange-400 mt-1 ml-2 text-sm"></i> <strong>الانتظار:</strong> الأوقات المهدرة في الطوابير والمواصلات.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 7 -->
+        <section class="glass-card rounded-2xl p-6 md:p-8 bg-gradient-to-br from-white to-slate-50">
+            <div class="flex items-center gap-3 mb-6 border-b border-slate-200 pb-4">
+                <div class="bg-emerald-100 p-3 rounded-xl text-emerald-600"><i class="fas fa-shield-check text-xl"></i></div>
+                <h2 class="text-2xl font-heading font-bold text-timeDark">7. استراتيجيات السيطرة والتحكم (ص 205)</h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex gap-3 items-start">
+                    <div class="text-emerald-500 mt-1"><i class="fas fa-list-ol"></i></div>
+                    <div>
+                        <strong class="text-timeDark block mb-1">1. خطة المهام اليومية</strong>
+                        <span class="text-slate-500 text-sm">كتابة قائمة المهام لمنع النسيان.</span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex gap-3 items-start">
+                    <div class="text-emerald-500 mt-1"><i class="fas fa-sort-amount-down-alt"></i></div>
+                    <div>
+                        <strong class="text-timeDark block mb-1">2. تحديد الأولويات</strong>
+                        <span class="text-slate-500 text-sm">إنجاز الأهم والمستعجل أولاً.</span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex gap-3 items-start">
+                    <div class="text-emerald-500 mt-1"><i class="fas fa-phone-slash"></i></div>
+                    <div>
+                        <strong class="text-timeDark block mb-1">3. عزل المشتتات</strong>
+                        <span class="text-slate-500 text-sm">إبعاد الهاتف وقت الدراسة/العمل.</span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex gap-3 items-start">
+                    <div class="text-emerald-500 mt-1"><i class="fas fa-hand-paper"></i></div>
+                    <div>
+                        <strong class="text-timeDark block mb-1">4. فن قول "لا"</strong>
+                        <span class="text-slate-500 text-sm">الرفض المهذب لما يعطل خطتك.</span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex gap-3 items-start">
+                    <div class="text-emerald-500 mt-1"><i class="fas fa-users"></i></div>
+                    <div>
+                        <strong class="text-timeDark block mb-1">5. تفويض المهام</strong>
+                        <span class="text-slate-500 text-sm">توزيع المهام الروتينية لغيرك إن أمكن.</span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex gap-3 items-start">
+                    <div class="text-emerald-500 mt-1"><i class="fas fa-book-reader"></i></div>
+                    <div>
+                        <strong class="text-timeDark block mb-1">6. استغلال الانتظار</strong>
+                        <span class="text-slate-500 text-sm">القراءة أو الاستماع وقت المواصلات.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- The Grand Quiz Section -->
+        <section class="bg-white border-2 border-timeGold rounded-3xl p-6 md:p-10 mt-16 relative shadow-2xl">
+            <div class="absolute -top-7 right-1/2 transform translate-x-1/2 bg-timeDark text-timeGold px-8 py-3 rounded-full font-heading font-black text-xl border-4 border-white shadow-lg whitespace-nowrap">
+                <i class="fas fa-tasks mr-2"></i> اختبار السيطرة على الوقت <i class="fas fa-clock ml-2"></i>
+            </div>
+            
+            <div class="text-center mb-10 mt-6">
+                <p class="text-slate-600 text-lg">اختبر استيعابك للفصل السابع من خلال 30 سؤالاً شاملاً.</p>
+                <div class="flex justify-center gap-4 mt-4 text-sm font-bold">
+                    <span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full">إجابة صحيحة = 😍 قلوب</span>
+                    <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full">إجابة خاطئة = 😡 غضب</span>
+                </div>
+            </div>
+
+            <!-- Quiz Container -->
+            <div id="quiz-container" class="space-y-8">
+                <!-- Questions injected here via JS -->
+            </div>
+            
+            <div class="mt-12 text-center pt-8 border-t border-slate-200">
+                <h3 class="font-heading font-black text-2xl text-timeDark">برمجة وإعداد: قيس جازي</h3>
+                <p class="text-slate-500 mt-2">مع تمنياتي لك بالتوفيق والنجاح</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Quiz Logic -->
+    <script>
+        const quizData = [
+            { q: "ما هو المورد الأثمن والأكثر ندرة في حياة الإنسان من الناحية الإدارية؟", opts: ["المال والثروة", "الوقت", "المجهود البدني", "العلاقات الاجتماعية"], ans: 1 },
+            { q: "إدارة الوقت تعني في جوهرها الحقيقي:", opts: ["التحكم في حركة عقارب الساعة", "زيادة ساعات اليوم", "إدارة الذات وتوجيه السلوكيات", "العمل دون فترات راحة"], ans: 2 },
+            { q: "الفرق الجوهري بين الوقت وإدارة الوقت هو أن:", opts: ["الوقت مورد، وإدارة الوقت عملية سلوكية", "الوقت متغير، وإدارة الوقت ثابتة", "لا يوجد فرق بينهما نهائياً", "الوقت يمكن شراؤه عكس الإدارة"], ans: 0 },
+            { q: "أي من الوظائف الإدارية التالية تطبق في إدارة الوقت؟", opts: ["التخطيط والتنظيم", "التوجيه والرقابة", "التوظيف والتمويل", "(أ) و (ب) معاً"], ans: 3 },
+            { q: "تقاس قيمة الإنسان الحقيقية في مجتمعه بـ:", opts: ["ما يجمعه من مال", "ما ينجزه خلال الوقت المتاح له", "طول فترات نومه", "كثرة علاقاته فقط"], ans: 1 },
+            { q: "متى يشعر الإنسان أن الوقت يمر ببطء شديد؟", opts: ["عند الانهماك بعمل ممتع", "في حالات الفرح والسرور", "في حالات الانتظار والألم", "عند النوم العميق"], ans: 2 },
+            { q: "اعتبار أن الوقت أمانة والإنسان محاسب عليه يمثل البعد:", opts: ["النفسي", "الإنجازي", "الديني والأخلاقي", "الاجتماعي"], ans: 2 },
+            { q: "توصف علاقة الإنسان بالوقت بأنها علاقة:", opts: ["منفصلة ومؤقتة", "وجودية وتكاملية", "ثانوية وغير مهمة", "عكسية"], ans: 1 },
+            { q: "الشخص الذي ينجز أعماله ليلة الامتحان فقط، يرى الوقت غالباً كـ:", opts: ["حليف ومورد", "لغز محير", "سيد متحكم", "عدو ومطارد"], ans: 3 },
+            { q: "النظرة التي تجعل الفرد مستسلماً للظروف وكثير الأعذار هي رؤية الوقت كـ:", opts: ["سيد متحكم", "عدو ومطارد", "لغز محير", "مورد ثمين"], ans: 0 },
+            { q: "الشخص الذي تمر الأيام عليه ويتساءل دائماً 'أين ذهب الوقت؟' يرى الوقت كـ:", opts: ["حليف", "مطارد", "لغز محير", "سيد"], ans: 2 },
+            { q: "الرؤية الصحيحة والإيجابية للوقت هي اعتباره:", opts: ["عدواً يجب محاربته", "حليفاً ومورداً", "سيداً لا يمكن عصيانه", "لغزاً غير مفهوم"], ans: 1 },
+            { q: "حقيقة أنك لا تستطيع ادخار ساعتين من اليوم لاستخدامهما غداً تعني أن الوقت:", opts: ["يوزع بالعدل", "سريع الانقضاء", "لا يمكن تخزينه", "لا يمكن استرجاعه"], ans: 2 },
+            { q: "الدقيقة التي تمضي لا تعود أبداً، هذا يشير إلى خاصية:", opts: ["لا يمكن استرجاعه أو تعويضه", "سرعة الانقضاء", "التوزيع العادل", "عدم إمكانية الشراء"], ans: 0 },
+            { q: "امتلاك الغني والفقير لـ 24 ساعة يومياً يدل على أن الوقت:", opts: ["بطيء", "يُوزع بالعدل المطلق", "مورد متجدد", "يمكن استعارته"], ans: 1 },
+            { q: "من خصائص الوقت أنه يمر بسرعة:", opts: ["متغيرة حسب المزاج", "بطيئة جداً", "ثابتة ومنتظمة", "متقطعة"], ans: 2 },
+            { q: "هل يمكن زيادة مقدار الوقت المتاح للإنسان بالمال؟", opts: ["نعم، للأثرياء فقط", "نعم بالتكنولوجيا الحديثة", "لا، لا يمكن شراؤه أو بيعه", "أحياناً في حالات الطوارئ"], ans: 2 },
+            { q: "حسب محمد أمين، الوقت المخصص للتفكير العميق وحل المشكلات يسمى:", opts: ["الوقت التحضيري", "الوقت الإبداعي", "الوقت الإداري", "الوقت التنفيذي"], ans: 1 },
+            { q: "الوقت الذي تقضيه في ترتيب مكتبك وإعداد المراجع قبل الدراسة هو:", opts: ["وقت إنتاجي", "وقت إبداعي", "وقت تحضيري", "وقت عام"], ans: 2 },
+            { q: "الساعات التي تقضيها فعلياً في دراسة المادة أو كتابة البحث تعتبر:", opts: ["وقتاً إبداعياً", "وقتاً إنتاجياً / تنفيذياً", "وقتاً تحضيرياً", "وقتاً إدارياً"], ans: 1 },
+            { q: "الرد على الإيميلات الجامعية الروتينية يصنف ضمن:", opts: ["الوقت العام / الإداري", "الوقت الإنتاجي", "الوقت التحضيري", "الوقت الإبداعي"], ans: 0 },
+            { q: "الإدارة الناجحة للوقت تتطلب من الجندي/الطالب زيادة نسبة:", opts: ["الوقت التحضيري", "الوقت الإداري", "الوقت الإنتاجي والإبداعي", "أوقات الانتظار"], ans: 2 },
+            { q: "تأجيل المهام الصعبة والمملة إلى 'الغد' يسمى:", opts: ["تفويضاً", "تسويفاً ومماطلة", "تخطيطاً استراتيجياً", "مثالية زائدة"], ans: 1 },
+            { q: "استغراق وقت طويل ومبالغ فيه لإنجاز مهمة بسيطة للوصول لكمال وهمي يعرف بـ:", opts: ["المثالية الزائدة", "غياب الأهداف", "الفوضى", "عدم التنظيم"], ans: 0 },
+            { q: "أي من التالية يعتبر من المسببات 'الخارجية' (البيئية) لضياع الوقت؟", opts: ["المقاطعات والزيارات المفاجئة", "عدم القدرة على قول لا", "التسويف", "العمل بعشوائية"], ans: 0 },
+            { q: "المجاملة الزائدة وموافقة الأصدقاء دائماً على الخروج تنتج عن:", opts: ["حسن التخطيط", "عدم القدرة على قول 'لا'", "استغلال أوقات الانتظار", "المقاطعات البيئية"], ans: 1 },
+            { q: "محاولة الدراسة في مكان مليء بالضوضاء يعتبر إهداراً للوقت بسبب:", opts: ["غياب الأهداف", "البيئة المزعجة", "المثالية الزائدة", "الاتصالات الهاتفية"], ans: 1 },
+            { q: "كتابة خطة العمل اليومية والمهام (To-Do List) يفيد في:", opts: ["حماية العقل من التشتت", "زيادة التسويف", "تقليل الوقت الإنتاجي", "زيادة الوقت الإداري"], ans: 0 },
+            { q: "البدء بالمهام الأهم والأكثر استعجالاً يطبق مبدأ:", opts: ["استغلال الانتظار", "تحديد الأولويات", "تفويض الصلاحيات", "التخلص من المشتتات"], ans: 1 },
+            { q: "تكليف أخيك الأصغر بشراء شيء من المتجر لتوفر وقتك للدراسة يسمى:", opts: ["مماطلة", "مثالية زائدة", "تفويض الصلاحيات", "تسويفاً"], ans: 2 }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        const overlaySuccess = document.getElementById('overlay-success');
+        const overlayError = document.getElementById('overlay-error');
+
+        // Render Questions
+        quizData.forEach((q, index) => {
+            const qDiv = document.createElement('div');
+            qDiv.className = 'bg-slate-50 border border-slate-200 p-5 md:p-7 rounded-2xl shadow-sm';
+            
+            const qTitle = document.createElement('h4');
+            qTitle.className = 'text-lg font-bold text-timeDark mb-5 leading-relaxed';
+            qTitle.innerHTML = `<span class="bg-timeDark text-white px-3 py-1 rounded-full text-sm ml-2">${index + 1}</span> ${q.q}`;
+            qDiv.appendChild(qTitle);
+
+            const optsGrid = document.createElement('div');
+            optsGrid.className = 'grid sm:grid-cols-2 gap-3';
+
+            q.opts.forEach((optText, optIndex) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-right p-4 rounded-xl font-bold shadow-sm';
+                btn.textContent = optText;
+                
+                btn.onclick = function() {
+                    // Disable all buttons in this question
+                    const allBtns = optsGrid.querySelectorAll('button');
+                    allBtns.forEach(b => b.disabled = true);
+
+                    if (optIndex === q.ans) {
+                        // Correct
+                        btn.classList.add('correct');
+                        showOverlay('success');
+                        createFloatingHearts();
+                    } else {
+                        // Wrong
+                        btn.classList.add('wrong');
+                        // Highlight correct answer
+                        allBtns[q.ans].classList.add('correct');
+                        showOverlay('error');
+                    }
+                };
+                optsGrid.appendChild(btn);
+            });
+
+            qDiv.appendChild(optsGrid);
+            quizContainer.appendChild(qDiv);
+        });
+
+        // Overlay Logic
+        let overlayTimeout;
+        function showOverlay(type) {
+            clearTimeout(overlayTimeout);
+
+            overlaySuccess.classList.remove('show');
+            overlayError.classList.remove('show');
+            
+            const activeOverlay = type === 'success' ? overlaySuccess : overlayError;
+            
+            // Re-trigger animation by removing and adding the text element
+            const textElem = activeOverlay.querySelector('.anim-text');
+            if(textElem) {
+                const newText = textElem.cloneNode(true);
+                textElem.parentNode.replaceChild(newText, textElem);
+            }
+            const popElem = activeOverlay.querySelector('.anim-pop');
+            if(popElem) {
+                const newPop = popElem.cloneNode(true);
+                popElem.parentNode.replaceChild(newPop, popElem);
+            }
+
+            activeOverlay.classList.add('show');
+            
+            overlayTimeout = setTimeout(() => {
+                activeOverlay.classList.remove('show');
+            }, 1800); // hide after 1.8 seconds
+        }
+
+        // Floating Hearts Effect
+        function createFloatingHearts() {
+            // Colors matching the theme
+            const heartColors = ['#ef4444', '#f43f5e', '#ec4899', '#f59e0b']; 
+            for(let i=0; i<8; i++){
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    // Randomize between hearts and stars
+                    heart.innerHTML = Math.random() > 0.3 ? '<i class="fas fa-heart"></i>' : '<i class="fas fa-star"></i>';
+                    heart.className = 'floating-heart';
+                    heart.style.color = heartColors[Math.floor(Math.random() * heartColors.length)];
+                    heart.style.left = Math.random() * 80 + 10 + '%';
+                    heart.style.bottom = '10%';
+                    heart.style.fontSize = (Math.random() * 2 + 2) + 'rem';
+                    overlaySuccess.appendChild(heart);
+                    
+                    setTimeout(() => {
+                        heart.remove();
+                    }, 2000);
+                }, i * 150);
+            }
+        }
+    </script>
+</body>
+</html>
+
+```
